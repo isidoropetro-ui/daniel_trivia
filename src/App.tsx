@@ -43,19 +43,33 @@ const shuffle = <T,>(arr: T[]): T[] => {
 const pickBoardPlayers = (lvl: number): Player[] =>
   shuffle(BUTTONS).slice(0, playersForLevel(lvl));
 
-// Narrações reais do Galvão Bueno (MyInstants) — uma diferente por nível acertado.
-// URLs verificadas individualmente (HTTP 200).
-const GALVAO_SOUNDS = [
-  'https://www.myinstants.com/media/sounds/haja-coracao.mp3',                                              // Nível 1
-  'https://www.myinstants.com/media/sounds/olha-a-graca-do-menino.mp3',                                    // Nível 2
-  'https://www.myinstants.com/media/sounds/pode-isso-arnaldo.mp3',                                         // Nível 3
-  'https://www.myinstants.com/media/sounds/galvao-bueno-fabrica-de-pao.mp3',                               // Nível 4
-  'https://www.myinstants.com/media/sounds/ai-na-sequencia-tem-a-turma-do-didi-galvao.mp3',               // Nível 5
-  'https://www.myinstants.com/media/sounds/sai-que-e-sua-tafarel.mp3',                                     // Nível 6
-  'https://www.myinstants.com/media/sounds/galvao-bueno_-olha-o-que-aconteceu-olha-o-que-aconteceu_160k.mp3', // Nível 7
-  'https://www.myinstants.com/media/sounds/e-la-vem-mais-galvao-bueno-luideverso.mp3',                    // Nível 8
-  'https://www.myinstants.com/media/sounds/e-penta-por-galvao-bueno.mp3',                                  // Nível 9
+// Áudios do Galvão Bueno servidos localmente (public/sounds/).
+// Funcionam offline e sem depender do MyInstants.
+
+// ACERTO = comemoração de gol. Uma narração diferente por nível.
+const GALVAO_ACERTO = [
+  '/sounds/acerto1.mp3', // Nível 1
+  '/sounds/acerto2.mp3', // Nível 2
+  '/sounds/acerto3.mp3', // Nível 3
+  '/sounds/acerto4.mp3', // Nível 4
+  '/sounds/acerto5.mp3', // Nível 5
+  '/sounds/acerto6.mp3', // Nível 6
+  '/sounds/acerto7.mp3', // Nível 7
+  '/sounds/acerto8.mp3', // Nível 8
+  '/sounds/acerto9.mp3', // Nível 9
 ];
+
+// ERRO = lance perdido / bola fora. Sorteado a cada erro.
+const GALVAO_ERRO = [
+  '/sounds/erro1.mp3',
+  '/sounds/erro2.mp3',
+  '/sounds/erro3.mp3',
+  '/sounds/erro4.mp3',
+  '/sounds/erro5.mp3',
+];
+
+// VITÓRIA (zerou os 10 níveis) = é tetra/penta!
+const GALVAO_VITORIA = '/sounds/vitoria.mp3';
 
 type GameState = 'idle' | 'playing' | 'asking' | 'gameover' | 'victory';
 
@@ -70,11 +84,10 @@ function App() {
   // Audio Context Ref (Lazy initialized to bypass browser auto-play policies)
   const audioCtx = useRef<AudioContext | null>(null);
 
-  // Áudios fixos do Galvão: gol final (vitória) e erro.
-  const audioGol = useRef(new Audio('https://www.myinstants.com/media/sounds/tetra.mp3'));
-  const audioErrou = useRef(new Audio('https://www.myinstants.com/media/sounds/haja-coracao.mp3'));
-  // Som de acerto: trocado a cada nível.
-  const audioAcerto = useRef(new Audio(GALVAO_SOUNDS[0]));
+  // Áudios do Galvão. O src é trocado conforme a situação antes de tocar.
+  const audioGol = useRef(new Audio(GALVAO_VITORIA));   // vitória final
+  const audioErrou = useRef(new Audio(GALVAO_ERRO[0])); // erro: lance perdido
+  const audioAcerto = useRef(new Audio(GALVAO_ACERTO[0])); // acerto: gol
 
   const initAudio = () => {
     if (!audioCtx.current) {
@@ -105,12 +118,20 @@ function App() {
     oscillator.stop(audioCtx.current.currentTime + duration / 1000);
   };
 
-  // Toca a narração do Galvão correspondente ao nível recém-acertado.
+  // ACERTO: comemoração de gol — narração específica do nível.
   const playGalvaoForLevel = (lvl: number) => {
-    const url = GALVAO_SOUNDS[(lvl - 1) % GALVAO_SOUNDS.length];
+    const url = GALVAO_ACERTO[(lvl - 1) % GALVAO_ACERTO.length];
     audioAcerto.current.src = url;
     audioAcerto.current.currentTime = 0;
     audioAcerto.current.play().catch(() => console.log('Áudio de acerto bloqueado ou ausente.'));
+  };
+
+  // ERRO: lance perdido / bola fora — sorteado a cada erro.
+  const playGalvaoErro = () => {
+    const url = GALVAO_ERRO[Math.floor(Math.random() * GALVAO_ERRO.length)];
+    audioErrou.current.src = url;
+    audioErrou.current.currentTime = 0;
+    audioErrou.current.play().catch(() => console.log('Áudio de erro bloqueado ou ausente.'));
   };
 
   const startGame = (newLevel = 1) => {
@@ -199,10 +220,9 @@ function App() {
         }, 2800); // Aguarda a narração do Galvão tocar antes da próxima fase
       }
     } else {
-      // Wrong!
-      playTone(150, 500); // Som de erro grave
+      // Errou! Lance perdido — narração de frustração sorteada do Galvão.
       setGameState('gameover');
-      audioErrou.current.play().catch(() => console.log('Áudio erro ausente ou bloqueado.'));
+      playGalvaoErro();
     }
   };
 

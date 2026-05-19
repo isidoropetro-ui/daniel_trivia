@@ -141,9 +141,18 @@ body {
   transform: scale(0.96);
 }
 
-.simon-btn.active, .simon-btn:hover {
+.simon-btn.active {
   opacity: 1;
   filter: saturate(1.3) brightness(1.1);
+}
+
+/* Hover só em dispositivos com mouse real — evita o "sticky hover"
+   no mobile, onde um card ficava preso em destaque após o toque. */
+@media (hover: hover) and (pointer: fine) {
+  .simon-btn:hover {
+    opacity: 1;
+    filter: saturate(1.3) brightness(1.1);
+  }
 }
 
 .simon-btn.active {
